@@ -14,6 +14,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 
+// === THEME CONFIGURATION ===
 const techTheme = createTheme({
   palette: {
     mode: 'dark',
@@ -41,11 +42,14 @@ function App() {
     name: '', company: '', email: '', notes: '', status: 'New', estimated_value: 0
   });
 
+  // === PRODUCTION API URL ===
+  const API_URL = 'https://hf-crm-backend.onrender.com/leads/';
+
   useEffect(() => { fetchLeads(); }, []);
 
   const fetchLeads = async () => {
     try {
-      const response = await axios.get('http://127.0.0.1:8000/leads/');
+      const response = await axios.get(API_URL);
       setLeads(response.data);
     } catch (error) { console.error("Error fetching leads:", error); }
   };
@@ -53,7 +57,7 @@ function App() {
   // 1. Calculate Total Pipeline Value
   const totalValue = leads.reduce((sum, lead) => sum + (lead.estimated_value || 0), 0);
 
-  // 2. Prepare Data for the Chart (Group by Status)
+  // 2. Prepare Data for the Chart
   const chartData = useMemo(() => {
     const statuses = ["New", "Contacted", "Won", "Lost"];
     return statuses.map(status => {
@@ -66,7 +70,7 @@ function App() {
 
   const handleCreate = async () => {
     try {
-      await axios.post('http://127.0.0.1:8000/leads/', formData);
+      await axios.post(API_URL, formData);
       fetchLeads();
       handleClose();
       setFormData({ name: '', company: '', email: '', notes: '', status: 'New', estimated_value: 0 });
@@ -76,7 +80,7 @@ function App() {
   const handleDelete = async (id) => {
     if (window.confirm("Delete this lead?")) {
       try {
-        await axios.delete(`http://127.0.0.1:8000/leads/${id}`);
+        await axios.delete(`${API_URL}${id}`);
         fetchLeads(); 
       } catch (error) { console.error(error); }
     }
@@ -86,7 +90,7 @@ function App() {
     const statuses = ["New", "Contacted", "Won", "Lost"];
     const nextStatus = statuses[(statuses.indexOf(lead.status) + 1) % statuses.length];
     try {
-        await axios.patch(`http://127.0.0.1:8000/leads/${lead.id}`, { ...lead, status: nextStatus });
+        await axios.patch(`${API_URL}${lead.id}`, { ...lead, status: nextStatus });
         fetchLeads();
     } catch (error) { console.error(error); }
   };
@@ -117,10 +121,8 @@ function App() {
           </Button>
         </Box>
 
-        {/* === DASHBOARD GRID (KPI + CHART) === */}
+        {/* === DASHBOARD GRID === */}
         <Grid container spacing={4} mb={6}>
-          
-          {/* Left: Total KPI */}
           <Grid item xs={12} md={4}>
             <Box style={{ border: '1px solid #222', height: '300px', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '40px' }}>
               <Typography variant="subtitle2" style={{ color: '#888', letterSpacing: '1px', marginBottom: '10px' }}>
@@ -135,7 +137,6 @@ function App() {
             </Box>
           </Grid>
 
-          {/* Right: The Chart */}
           <Grid item xs={12} md={8}>
             <Box style={{ border: '1px solid #222', height: '300px', padding: '20px' }}>
               <Typography variant="subtitle2" style={{ color: '#888', letterSpacing: '1px', marginBottom: '20px' }}>
@@ -144,26 +145,9 @@ function App() {
               <ResponsiveContainer width="100%" height="80%">
                 <BarChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
-                  <XAxis 
-                    dataKey="name" 
-                    stroke="#666" 
-                    tick={{fill: '#666', fontSize: 12}} 
-                    tickLine={false} 
-                    axisLine={false}
-                  />
-                  <YAxis 
-                    stroke="#666" 
-                    tick={{fill: '#666', fontSize: 12}} 
-                    tickLine={false} 
-                    axisLine={false}
-                    tickFormatter={(value) => `$${value/1000}k`}
-                  />
-                  <Tooltip 
-                    cursor={{fill: 'rgba(255,255,255,0.05)'}}
-                    contentStyle={{ backgroundColor: '#111', border: '1px solid #333', color: '#fff' }}
-                    itemStyle={{ color: '#00e676' }}
-                    formatter={(value) => [`$${value.toLocaleString()}`, 'Value']}
-                  />
+                  <XAxis dataKey="name" stroke="#666" tick={{fill: '#666', fontSize: 12}} tickLine={false} axisLine={false}/>
+                  <YAxis stroke="#666" tick={{fill: '#666', fontSize: 12}} tickLine={false} axisLine={false} tickFormatter={(value) => `$${value/1000}k`}/>
+                  <Tooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} contentStyle={{ backgroundColor: '#111', border: '1px solid #333', color: '#fff' }} itemStyle={{ color: '#00e676' }} formatter={(value) => [`$${value.toLocaleString()}`, 'Value']}/>
                   <Bar dataKey="value" barSize={40} radius={[4, 4, 0, 0]}>
                     {chartData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.name === 'Won' ? '#00e676' : '#333'} />
@@ -217,6 +201,7 @@ function App() {
           </Table>
         </TableContainer>
 
+        {/* === MODAL === */}
         <Dialog open={open} onClose={handleClose} PaperProps={{ style: { border: '1px solid #333', borderRadius: 0 } }}>
           <DialogTitle>New Database Entry</DialogTitle>
           <DialogContent>
